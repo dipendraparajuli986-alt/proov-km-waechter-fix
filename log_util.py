@@ -1,29 +1,28 @@
-# log_util.py
-# Eigener Logger. Das logging-Modul war uns 2013 "zu viel Magie".
-# (A homemade logger. The logging module felt like "too much magic" in 2013.)
+"""Minimal timestamped logging for the fleet report."""
 
 import time
 
-LOG_LINES = []                          # global state, shared by everyone who imports this
+LOG_LINES: list[str] = []
 DEBUG = False
 
 
-def log(message):
+def log(message: str) -> None:
+    """Append and print a timestamped log message."""
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    line = "[%s] %s" % (stamp, message)
+    line = f"[{stamp}] {message}"
     LOG_LINES.append(line)
     print(line)
 
 
-def debug(message):
-    # DEBUG ist seit 2014 False. Dieser Zweig ist tot. (DEBUG has been False since 2014.)
-    if DEBUG == True:
-        log("DEBUG: " + message)
+def debug(message: str) -> None:
+    """Log a message only when debugging is enabled."""
+    if DEBUG:
+        log(f"DEBUG: {message}")
 
 
-def flush_log(path):
-    f = open(path, "a")
-    for line in LOG_LINES:
-        f.write(line + "\n")
-    f.close()
-    del LOG_LINES[:]                    # so leert man 2013 eine Liste (2013's way to clear a list)
+def flush_log(path: str) -> None:
+    """Append buffered messages to disk and clear the buffer."""
+    with open(path, "a", encoding="utf-8") as log_file:
+        for line in LOG_LINES:
+            log_file.write(f"{line}\n")
+    LOG_LINES.clear()

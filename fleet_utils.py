@@ -18,8 +18,8 @@ def format_number(value: float) -> str:
 
 
 def format_percent(value: float) -> str:
-    """Format a percentage to one decimal place."""
-    return f"{value:.1f}%"
+    """Format a percentage without a decimal place."""
+    return f"{int(value)}%"
 
 
 def mean(values: list[float]) -> float:

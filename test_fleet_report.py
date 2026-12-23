@@ -25,3 +25,11 @@ def test_average_wear_keeps_fractional_precision():
         {"id": "B", "odometer": 3000, "last_service_km": 0},
     ]
     assert fleet_summary(fleet)["average_wear"] == pytest.approx(59.6666666667)
+
+
+def test_average_excludes_cars_with_unknown_service_history():
+    fleet = [
+        {"id": "A", "odometer": 15000, "last_service_km": 0},
+        {"id": "B", "odometer": 92000},
+    ]
+    assert fleet_summary(fleet)["average_wear"] == pytest.approx(100.0)

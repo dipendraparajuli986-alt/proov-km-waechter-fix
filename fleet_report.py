@@ -8,11 +8,11 @@ from log_util import log, flush_log
 import fleet_utils
 
 
-def car_wear(car: Mapping[str, int | str]) -> float:
-    """Return a car's service wear, treating missing history as unknown/zero."""
+def car_wear(car: Mapping[str, int | str]) -> float | None:
+    """Return service wear, or None when service history is unavailable."""
     last_service = car.get("last_service_km")
     if not isinstance(last_service, int):
-        return 0.0
+        return None
     odometer = car["odometer"]
     if not isinstance(odometer, int):
         raise TypeError("Odometer reading must be an integer")
@@ -20,10 +20,10 @@ def car_wear(car: Mapping[str, int | str]) -> float:
 
 
 def fleet_summary(fleet: list[Mapping[str, int | str]]) -> dict[str, int | float]:
-    """Summarize fleet size, due cars, and average service wear."""
-    total = sum(car_wear(car) for car in fleet)
+    """Summarize fleet size, due cars, and average known service wear."""
+    wear_readings = [wear for car in fleet if (wear := car_wear(car)) is not None]
     due = sum(needs_service(car) for car in fleet)
-    average = total / len(fleet) if fleet else 0.0
+    average = sum(wear_readings) / len(wear_readings) if wear_readings else 0.0
     return {"count": len(fleet), "due": due, "average_wear": average}
 
 

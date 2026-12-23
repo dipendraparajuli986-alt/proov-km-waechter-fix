@@ -1,3 +1,5 @@
+import pytest
+
 from fleet_report import fleet_summary
 
 SAMPLE = [

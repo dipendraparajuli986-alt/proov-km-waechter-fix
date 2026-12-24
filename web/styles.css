@@ -103,3 +103,64 @@ tbody tr:last-child td { border-bottom: 0; }
 .toast.show { opacity: 1; transform: translateY(0); }
 @media (max-width: 1120px) { .main-content { padding: 32px 25px 22px; } .metrics-grid { grid-template-columns: repeat(2, 1fr); } .content-grid { grid-template-columns: 1fr; } .health-panel { min-height: 360px; } }
 @media (max-width: 700px) { .sidebar { position: static; width: 100%; height: auto; padding: 14px 18px; border-right: 0; border-bottom: 1px solid var(--border); } .brand { font-size: 18px; } .brand-mark { width: 34px; height: 34px; } .sidebar-label, .sidebar-bottom { display: none; } .nav-list { display: flex; gap: 4px; margin-top: 13px; } .nav-link { padding: 9px 10px; font-size: 11px; } .nav-link.active { box-shadow: inset 0 -2px var(--accent); } .main-content { margin: 0; padding: 25px 15px 20px; } .topbar { margin-bottom: 22px; } h1 { font-size: 25px; } .page-subtitle { max-width: 250px; font-size: 11px; line-height: 1.5; } .live-indicator { font-size: 8px; } .metrics-grid { gap: 9px; } .metric-card { min-height: 118px; padding: 13px; } .metric-value { font-size: 25px; } .panel { padding: 15px; } .table-tools { align-items: stretch; } .search-box { flex: 1; } .page-footer { flex-direction: column; } }
+
+
+/* Vehicle detail view */
+.vehicle-link {
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vehicle-link:hover { color: var(--accent); text-decoration: underline; }
+.vehicle-link:focus-visible, .dialog-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.vehicle-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-width: 520px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 24px 80px #0008;
+}
+.vehicle-dialog::backdrop { background: #07101dcc; }
+.dialog-header, .detail-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.dialog-header { margin-bottom: 22px; }
+.dialog-close {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 21px;
+}
+.detail-summary {
+  padding: 15px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.detail-summary strong { display: block; margin-top: 5px; font-size: 17px; }
+.detail-label { display: block; color: var(--muted); font-size: 10px; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 18px; background: var(--border); border: 1px solid var(--border); }
+.detail-item { min-height: 90px; padding: 14px; background: var(--surface); }
+.detail-item strong { display: block; margin-top: 8px; font-size: 14px; }
+.detail-item small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.detail-note { margin: 18px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+@media (max-width: 480px) {
+  .vehicle-dialog { padding: 18px; }
+  .detail-grid { grid-template-columns: 1fr; }
+}

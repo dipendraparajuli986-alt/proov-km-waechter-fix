@@ -15,7 +15,10 @@ const elements = {
   rule: document.querySelector("#maintenance-rule"),
   updated: document.querySelector("#last-updated"),
   refresh: document.querySelector("#refresh-button"),
-  toast: document.querySelector("#toast")
+  toast: document.querySelector("#toast"),
+  dialog: document.querySelector("#vehicle-dialog"),
+  dialogClose: document.querySelector("#dialog-close"),
+  detailContent: document.querySelector("#vehicle-detail-content")
 };
 
 let fleetVehicles = [];
@@ -35,7 +38,43 @@ function showToast(message) {
 }
 
 function statusLabel(status) {
-  return ({ healthy: "Healthy", due: "Service due", unknown: "Unknown" })[status] || "Unknown";
+  return ({ healthy: "Healthy", due: "Service due", unknown: "Unknown history" })[status] || "Unknown";
+}
+
+function openVehicleDetails(vehicleId) {
+  const vehicle = fleetVehicles.find(item => item.id === vehicleId);
+  if (!vehicle) return;
+
+  const wear = vehicle.wear_percent;
+  const wearText = wear == null ? "Not available" : `${wear.toFixed(1)}%`;
+  const wearNote = wear == null
+    ? "Service history is not available for this vehicle."
+    : `${formatKm(vehicle.distance_since_service)} since last service`;
+  const remainingText = vehicle.remaining_km == null
+    ? "Not available"
+    : vehicle.remaining_km === 0 && wear >= 100
+      ? "Service interval reached"
+      : formatKm(vehicle.remaining_km);
+  const lastServiceText = vehicle.last_service_km == null
+    ? "Not recorded"
+    : formatKm(vehicle.last_service_km);
+
+  elements.detailContent.innerHTML = `
+    <div class="detail-summary">
+      <div><span class="detail-label">Vehicle ID</span><strong>${escapeHtml(vehicle.id)}</strong></div>
+      <span class="status-pill status-${vehicle.status}">${statusLabel(vehicle.status)}</span>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><span class="detail-label">Odometer</span><strong>${formatKm(vehicle.odometer)}</strong></div>
+      <div class="detail-item"><span class="detail-label">Last service reading</span><strong>${lastServiceText}</strong></div>
+      <div class="detail-item"><span class="detail-label">Service wear</span><strong>${wearText}</strong><small>${wearNote}</small></div>
+      <div class="detail-item"><span class="detail-label">Distance remaining</span><strong>${remainingText}</strong></div>
+    </div>
+    <p class="detail-note">${vehicle.status === "unknown"
+      ? "A last-service odometer reading is missing. Add a verified service reading to calculate maintenance wear."
+      : "Maintenance status is calculated from the configured service interval and warning threshold. This record is read-only."}</p>
+  `;
+  elements.dialog.showModal();
 }
 
 function renderRows() {
@@ -60,7 +99,7 @@ function renderRows() {
     const wearClass = wear >= 100 ? "over" : wear >= 80 ? "high" : "";
     return `
       <tr>
-        <td><span class="vehicle-id">${escapeHtml(vehicle.id)}</span></td>
+        <td><button class="vehicle-link" type="button" data-vehicle-id="${escapeHtml(vehicle.id)}" aria-label="View details for ${escapeHtml(vehicle.id)}">${escapeHtml(vehicle.id)}</button></td>
         <td><span class="status-pill status-${vehicle.status}">${statusLabel(vehicle.status)}</span></td>
         <td>${formatKm(vehicle.odometer)}</td>
         <td><div class="wear-cell"><span>${wearText}</span><span class="wear-track"><span class="wear-fill ${wearClass}" style="display:block;width:${wearWidth}%"></span></span></div></td>
@@ -122,5 +161,13 @@ async function loadFleet(showMessage = false) {
 elements.refresh.addEventListener("click", () => loadFleet(true));
 elements.search.addEventListener("input", renderRows);
 elements.filter.addEventListener("change", renderRows);
+elements.rows.addEventListener("click", event => {
+  const button = event.target.closest("[data-vehicle-id]");
+  if (button) openVehicleDetails(button.dataset.vehicleId);
+});
+elements.dialogClose.addEventListener("click", () => elements.dialog.close());
+elements.dialog.addEventListener("click", event => {
+  if (event.target === elements.dialog) elements.dialog.close();
+});
 
 loadFleet();

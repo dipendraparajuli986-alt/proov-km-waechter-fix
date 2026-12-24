@@ -1,24 +1,54 @@
-# analyze.py
-# Make KM-Waechter smarter. The 80% rule only warns you once a car is nearly worn. Here you find
-# which cars are most likely to break down SOON, from their history, and rank them by risk, so the
-# fleet team fixes the risky ones first.
-#
-# fleet_history.csv has one row per car (120 of them) and a "broke_down" column (1 = it later
-# broke down).
-#
-# TODO(you), with IBM Bob and pandas:
-#   1. Load fleet_history.csv.
-#   2. Find which columns actually separate the cars that broke down from those that did not.
-#      Do not assume. Compare the two groups column by column and let the numbers answer.
-#      (Total mileage and age look like the obvious answers. Check whether they really are.)
-#   3. Build a simple risk score from 0 to 100 for each car, from the columns that DO separate.
-#      No heavy machine learning needed.
-#   4. Print the cars ranked by risk, highest first.
-#   5. Write a two-line summary at the top of this file: which factors matter most, and why.
+# Breakdown risk is most strongly associated with kilometres since the last service.
+# Daily usage and load factor add useful signal; total odometer and vehicle age barely separate the groups.
 
 import pandas as pd
 
 df = pd.read_csv("fleet_history.csv")
-print(df.head())
 
-# your analysis here
+# Compare each numeric feature for cars that broke down and those that did not.
+features = [
+    "odometer_km",
+    "km_since_service",
+    "avg_daily_km",
+    "load_factor",
+    "age_years",
+]
+
+broken = df[df["broke_down"] == 1]
+not_broken = df[df["broke_down"] == 0]
+
+comparison = []
+for column in features:
+    broken_mean = broken[column].mean()
+    safe_mean = not_broken[column].mean()
+    pooled_std = (
+        ((len(broken) - 1) * broken[column].std() ** 2
+         + (len(not_broken) - 1) * not_broken[column].std() ** 2)
+        / (len(df) - 2)
+    ) ** 0.5
+    effect = (broken_mean - safe_mean) / pooled_std if pooled_std else 0
+    comparison.append({
+        "factor": column,
+        "breakdown_mean": broken_mean,
+        "no_breakdown_mean": safe_mean,
+        "standardized_difference": effect,
+    })
+
+comparison_df = pd.DataFrame(comparison)
+print("Average values by breakdown history:")
+print(comparison_df.round(3).to_string(index=False))
+
+# Use percentile ranks so the score is easy to compare from 0 to 100.
+# These are relative risk indicators for this fleet, not calibrated probabilities.
+df["risk_score"] = (
+    0.50 * df["km_since_service"].rank(pct=True)
+    + 0.30 * df["avg_daily_km"].rank(pct=True)
+    + 0.20 * df["load_factor"].rank(pct=True)
+) * 100
+
+ranked = df[["car_id", "risk_score", "km_since_service",
+             "avg_daily_km", "load_factor", "broke_down"]]
+ranked = ranked.sort_values("risk_score", ascending=False)
+
+print("\nCars ranked by breakdown-risk score (highest first):")
+print(ranked.round({"risk_score": 1}).to_string(index=False))

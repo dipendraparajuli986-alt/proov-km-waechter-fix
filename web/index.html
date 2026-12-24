@@ -110,6 +110,13 @@
       </section>
 
       <footer class="page-footer"><span>FleetPulse <b>•</b> Fleet intelligence platform</span><span id="last-updated">Waiting for API connection</span></footer>
+      <dialog class="vehicle-dialog" id="vehicle-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-header">
+          <div><div class="eyebrow">VEHICLE RECORD</div><h2 id="dialog-title">Vehicle details</h2></div>
+          <button class="dialog-close" id="dialog-close" type="button" aria-label="Close vehicle details">×</button>
+        </div>
+        <div id="vehicle-detail-content"></div>
+      </dialog>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </main>
   </div>

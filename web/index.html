@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="FleetPulse fleet maintenance command center.">
+  <title>FleetPulse — Fleet Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="FleetPulse home">
+        <span class="brand-mark">F</span>
+        <span>fleet<span class="brand-accent">pulse</span><small>FLEET INTELLIGENCE</small></span>
+      </a>
+
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
+        <a class="nav-link" href="#vehicles"><span class="nav-icon">▤</span> Vehicles</a>
+        <a class="nav-link" href="#maintenance"><span class="nav-icon">⌁</span> Maintenance</a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="system-card">
+          <span class="status-dot"></span>
+          <div><strong>System operational</strong><small>KM-Wächter engine</small></div>
+        </div>
+        <div class="sidebar-footer">FLEETPULSE <span>v1.0.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">VOSSBERG MOBILITY / OPERATIONS</div>
+          <h1>Fleet overview</h1>
+          <p class="page-subtitle">A live view of vehicle health and maintenance readiness.</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="live-indicator"><i></i> LIVE DATA</span>
+          <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh fleet data" title="Refresh data">↻</button>
+        </div>
+      </header>
+
+      <section class="metrics-grid" aria-label="Fleet summary">
+        <article class="metric-card">
+          <div class="metric-heading"><span>Total vehicles</span><span class="metric-icon">▤</span></div>
+          <div class="metric-value" id="total-vehicles">—</div>
+          <div class="metric-foot">Vehicles in monitored fleet</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-heading"><span>Service required</span><span class="metric-icon warning-icon">!</span></div>
+          <div class="metric-value" id="service-due">—</div>
+          <div class="metric-foot">Vehicles needing attention</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-heading"><span>Fleet healthy</span><span class="metric-icon success-icon">✓</span></div>
+          <div class="metric-value" id="healthy-vehicles">—</div>
+          <div class="metric-foot">Vehicles within service limits</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-heading"><span>Average wear</span><span class="metric-icon">◌</span></div>
+          <div class="metric-value" id="average-wear">—<small>%</small></div>
+          <div class="metric-foot">Across vehicles with known history</div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel fleet-panel" id="vehicles">
+          <div class="panel-header">
+            <div><div class="eyebrow">FLEET MONITOR</div><h2>Vehicle status</h2></div>
+            <span class="data-count" id="vehicle-count">Loading fleet…</span>
+          </div>
+          <div class="table-tools">
+            <label class="search-box"><span>⌕</span><input id="vehicle-search" type="search" placeholder="Search vehicle ID…" autocomplete="off"></label>
+            <select id="status-filter" aria-label="Filter by vehicle status">
+              <option value="all">All statuses</option>
+              <option value="healthy">Healthy</option>
+              <option value="due">Service due</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>VEHICLE</th><th>STATUS</th><th>ODOMETER</th><th>SERVICE WEAR</th><th>REMAINING</th></tr></thead>
+              <tbody id="vehicle-rows"><tr><td colspan="5" class="empty-state">Connecting to FleetPulse API…</td></tr></tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="panel health-panel" id="maintenance">
+          <div class="panel-header"><div><div class="eyebrow">MAINTENANCE INSIGHT</div><h2>Fleet condition</h2></div></div>
+          <div class="health-visual">
+            <div class="health-ring" id="health-ring"><div><strong id="health-score">—</strong><span>HEALTHY</span></div></div>
+          </div>
+          <div class="health-legend">
+            <div><span class="legend-dot healthy-dot"></span><span>Healthy</span><strong id="legend-healthy">—</strong></div>
+            <div><span class="legend-dot due-dot"></span><span>Service due</span><strong id="legend-due">—</strong></div>
+            <div><span class="legend-dot unknown-dot"></span><span>Unknown history</span><strong id="legend-unknown">—</strong></div>
+          </div>
+          <div class="rule-note"><span class="rule-icon">i</span><div><strong>Maintenance policy</strong><p id="maintenance-rule">Loading service rules…</p></div></div>
+        </aside>
+      </section>
+
+      <footer class="page-footer"><span>FleetPulse <b>•</b> Fleet intelligence platform</span><span id="last-updated">Waiting for API connection</span></footer>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>

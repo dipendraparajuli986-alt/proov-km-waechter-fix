@@ -1,4 +1,4 @@
-"""Local JSON API for the FleetPulse dashboard.
+"""Local web server and JSON API for the FleetPulse dashboard.
 
 Run with: python3 fleetpulse_server.py
 The server uses the existing KM-Waechter service rules and fleet sample data.
@@ -7,9 +7,11 @@ The server uses the existing KM-Waechter service rules and fleet sample data.
 from __future__ import annotations
 
 import json
+import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from fleet_report import car_wear, fleet_summary
 from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
@@ -17,6 +19,12 @@ from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
 HOST = "127.0.0.1"
 PORT = 8000
 DATA_FILE = Path(__file__).with_name("fleet_sample.json")
+WEB_DIR = Path(__file__).with_name("web")
+STATIC_FILES = {
+    "/": WEB_DIR / "index.html",
+    "/styles.css": WEB_DIR / "styles.css",
+    "/app.js": WEB_DIR / "app.js",
+}
 
 
 def load_fleet() -> list[dict[str, Any]]:
@@ -79,7 +87,7 @@ def fleet_payload() -> dict[str, Any]:
 
 
 class FleetPulseHandler(BaseHTTPRequestHandler):
-    """Serve read-only FleetPulse JSON endpoints."""
+    """Serve the FleetPulse dashboard and its read-only JSON endpoints."""
 
     def send_json(self, payload: dict[str, Any], status: int = 200) -> None:
         body = json.dumps(payload, indent=2).encode("utf-8")
@@ -90,8 +98,31 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_static_file(self, file_path: Path) -> None:
+        try:
+            body = file_path.read_bytes()
+        except OSError:
+            self.send_json({"error": "Dashboard asset could not be read"}, status=500)
+            return
+
+        content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
+        if content_type.startswith("text/") or content_type in {
+            "application/javascript",
+            "application/json",
+        }:
+            content_type += "; charset=utf-8"
+
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self) -> None:
-        if self.path == "/api/health":
+        request_path = urlsplit(self.path).path
+
+        if request_path == "/api/health":
             self.send_json(
                 {
                     "status": "ok",
@@ -101,17 +132,21 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
             )
             return
 
-        if self.path == "/api/fleet":
+        if request_path == "/api/fleet":
             try:
                 self.send_json(fleet_payload())
             except (OSError, ValueError, KeyError, TypeError) as error:
                 self.send_json({"error": str(error)}, status=500)
             return
 
+        if request_path in STATIC_FILES:
+            self.send_static_file(STATIC_FILES[request_path])
+            return
+
         self.send_json(
             {
                 "service": "FleetPulse",
-                "message": "Available endpoints: /api/health and /api/fleet",
+                "message": "Open / for the dashboard, or use /api/health and /api/fleet",
             },
             status=404,
         )
@@ -122,7 +157,8 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     server = ThreadingHTTPServer((HOST, PORT), FleetPulseHandler)
-    print(f"FleetPulse API running at http://{HOST}:{PORT}")
+    print(f"FleetPulse dashboard running at http://{HOST}:{PORT}")
+    print("API available at http://127.0.0.1:8000/api/fleet")
     print("Press Ctrl+C to stop.")
     try:
         server.serve_forever()

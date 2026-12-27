@@ -50,21 +50,21 @@
       </header>
 
       <section class="metrics-grid" aria-label="Fleet summary">
-        <article class="metric-card">
-          <div class="metric-heading"><span>Total vehicles</span><span class="metric-icon">▤</span></div>
-          <div class="metric-value" id="total-vehicles">—</div>
-          <div class="metric-foot">Vehicles in monitored fleet</div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-heading"><span>Service required</span><span class="metric-icon warning-icon">!</span></div>
-          <div class="metric-value" id="service-due">—</div>
-          <div class="metric-foot">Vehicles needing attention</div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-heading"><span>Fleet healthy</span><span class="metric-icon success-icon">✓</span></div>
-          <div class="metric-value" id="healthy-vehicles">—</div>
-          <div class="metric-foot">Vehicles within service limits</div>
-        </article>
+        <button class="metric-card metric-action" type="button" data-metric-filter="all" aria-label="Show all vehicles">
+          <span class="metric-heading"><span>Total vehicles</span><span class="metric-icon">▤</span></span>
+          <span class="metric-value" id="total-vehicles">—</span>
+          <span class="metric-foot">Vehicles in monitored fleet · View all</span>
+        </button>
+        <button class="metric-card metric-action" type="button" data-metric-filter="due" aria-label="Filter vehicles requiring service">
+          <span class="metric-heading"><span>Service required</span><span class="metric-icon warning-icon">!</span></span>
+          <span class="metric-value" id="service-due">—</span>
+          <span class="metric-foot">Vehicles needing attention · View list</span>
+        </button>
+        <button class="metric-card metric-action" type="button" data-metric-filter="healthy" aria-label="Filter healthy vehicles">
+          <span class="metric-heading"><span>Fleet healthy</span><span class="metric-icon success-icon">✓</span></span>
+          <span class="metric-value" id="healthy-vehicles">—</span>
+          <span class="metric-foot">Within service limits · View list</span>
+        </button>
         <article class="metric-card">
           <div class="metric-heading"><span>Average wear</span><span class="metric-icon">◌</span></div>
           <div class="metric-value" id="average-wear">—<small>%</small></div>
@@ -93,10 +93,10 @@
           </div>
           <div class="quick-view-bar">
             <div class="quick-views" role="group" aria-label="Quick vehicle views">
-              <button class="quick-view active" type="button" data-quick-filter="all" aria-pressed="true">All vehicles</button>
-              <button class="quick-view" type="button" data-quick-filter="due" aria-pressed="false">Service due</button>
-              <button class="quick-view" type="button" data-quick-filter="attention" aria-pressed="false">At warning threshold</button>
-              <button class="quick-view" type="button" data-quick-filter="unknown" aria-pressed="false">Unknown history</button>
+              <button class="quick-view active" type="button" data-quick-filter="all" aria-pressed="true">All vehicles <span class="quick-count" data-filter-count>—</span></button>
+              <button class="quick-view" type="button" data-quick-filter="due" aria-pressed="false">Service due <span class="quick-count" data-filter-count>—</span></button>
+              <button class="quick-view" type="button" data-quick-filter="attention" aria-pressed="false">At warning threshold <span class="quick-count" data-filter-count>—</span></button>
+              <button class="quick-view" type="button" data-quick-filter="unknown" aria-pressed="false">Unknown history <span class="quick-count" data-filter-count>—</span></button>
             </div>
             <button class="clear-filters" id="clear-filters" type="button">Clear filters</button>
           </div>

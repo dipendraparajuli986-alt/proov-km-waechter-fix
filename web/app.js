@@ -132,10 +132,18 @@ function updateSortIndicators() {
 }
 
 function renderQuickViews() {
-  const buttons = document.querySelectorAll("[data-quick-filter]");
-  buttons.forEach(button => {
+  const counts = {
+    all: fleetVehicles.length,
+    due: fleetVehicles.filter(vehicle => vehicle.status === "due").length,
+    attention: fleetVehicles.filter(vehicle => vehicle.wear_percent != null && vehicle.wear_percent >= warnThreshold).length,
+    unknown: fleetVehicles.filter(vehicle => vehicle.status === "unknown").length,
+    healthy: fleetVehicles.filter(vehicle => vehicle.status === "healthy").length
+  };
+  document.querySelectorAll("[data-quick-filter]").forEach(button => {
     const active = button.dataset.quickFilter === quickFilter;
     button.setAttribute("aria-pressed", String(active));
+    const count = button.querySelector("[data-filter-count]");
+    if (count) count.textContent = numberFormat.format(counts[button.dataset.quickFilter] ?? 0);
   });
 }
 
@@ -146,7 +154,7 @@ function renderRows() {
   updateSortIndicators();
 
   if (!visible.length) {
-    elements.rows.innerHTML = '<tr><td colspan="5" class="empty-state">No vehicles match your filters.</td></tr>';
+    elements.rows.innerHTML = '<tr><td colspan="5" class="empty-state">No vehicles match your filters. <button class="empty-reset" type="button" data-clear-empty>Clear filters</button></td></tr>';
     return;
   }
 
@@ -154,7 +162,7 @@ function renderRows() {
     const wear = vehicle.wear_percent;
     const wearText = wear == null ? "N/A" : `${wear.toFixed(1)}%`;
     const wearWidth = wear == null ? 0 : Math.min(100, Math.max(0, wear));
-    const wearClass = wear >= 100 ? "over" : wear >= 80 ? "high" : "";
+    const wearClass = wear >= 100 ? "over" : wear >= warnThreshold ? "high" : "";
     return `
       <tr>
         <td><button class="vehicle-link" type="button" data-vehicle-id="${escapeHtml(vehicle.id)}" aria-label="View details for ${escapeHtml(vehicle.id)}">${escapeHtml(vehicle.id)}</button></td>
@@ -304,6 +312,16 @@ elements.filter.addEventListener("change", () => {
   quickFilter = elements.filter.value;
   renderRows();
 });
+document.querySelector(".metrics-grid").addEventListener("click", event => {
+  const card = event.target.closest("[data-metric-filter]");
+  if (!card) return;
+  quickFilter = card.dataset.metricFilter;
+  elements.filter.value = quickFilter;
+  elements.search.value = "";
+  renderRows();
+  document.querySelector("#vehicles").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 document.querySelector(".quick-views").addEventListener("click", event => {
   const button = event.target.closest("[data-quick-filter]");
   if (!button) return;
@@ -319,6 +337,14 @@ document.querySelector("#clear-filters").addEventListener("click", () => {
   elements.search.focus();
 });
 elements.rows.addEventListener("click", event => {
+  if (event.target.closest("[data-clear-empty]")) {
+    elements.search.value = "";
+    elements.filter.value = "all";
+    quickFilter = "all";
+    renderRows();
+    elements.search.focus();
+    return;
+  }
   const button = event.target.closest("[data-vehicle-id]");
   if (button) openVehicleDetails(button.dataset.vehicleId);
 });

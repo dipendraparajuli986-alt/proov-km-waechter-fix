@@ -66,7 +66,8 @@ Then open **http://127.0.0.1:8000** in your browser. No frontend build step or J
 - Sortable vehicle columns, with high-wear vehicles easy to prioritize.
 - Vehicle detail dialog showing odometer and service history.
 - CSV export of the currently filtered and sorted vehicle list.
-- Manual refresh and responsive layout.
+- Manual refresh, automatic 30-second updates, connection status, and responsive layout.
+- Keeps the last successful fleet snapshot visible if a later API refresh fails.
 
 ### API endpoints
 

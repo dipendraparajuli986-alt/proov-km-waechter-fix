@@ -79,7 +79,7 @@
             <span class="data-count" id="vehicle-count">Loading fleet…</span>
           </div>
           <div class="table-tools">
-            <label class="search-box"><span>⌕</span><input id="vehicle-search" type="search" placeholder="Search vehicle ID…" autocomplete="off"></label>
+            <label class="search-box"><span>⌕</span><input id="vehicle-search" type="search" placeholder="Search vehicle ID…  ( / )" autocomplete="off"></label>
             <div class="table-actions">
               <select id="status-filter" aria-label="Filter by vehicle status">
               <option value="all">All statuses</option>
@@ -90,6 +90,15 @@
               <button class="export-button print-button" id="print-button" type="button">Print report</button>
               <button class="export-button" id="export-button" type="button">Export CSV</button>
             </div>
+          </div>
+          <div class="quick-view-bar">
+            <div class="quick-views" role="group" aria-label="Quick vehicle views">
+              <button class="quick-view active" type="button" data-quick-filter="all" aria-pressed="true">All vehicles</button>
+              <button class="quick-view" type="button" data-quick-filter="due" aria-pressed="false">Service due</button>
+              <button class="quick-view" type="button" data-quick-filter="attention" aria-pressed="false">At warning threshold</button>
+              <button class="quick-view" type="button" data-quick-filter="unknown" aria-pressed="false">Unknown history</button>
+            </div>
+            <button class="clear-filters" id="clear-filters" type="button">Clear filters</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -113,7 +122,7 @@
         </aside>
       </section>
 
-      <footer class="page-footer"><span>FleetPulse <b>•</b> Fleet intelligence platform</span><span id="last-updated">Waiting for API connection</span></footer>
+      <footer class="page-footer"><span>FleetPulse <b>•</b> Fleet intelligence platform</span><span class="shortcut-hint">Shortcuts: / search · R refresh · E export</span><span id="last-updated">Waiting for API connection</span></footer>
       <dialog class="vehicle-dialog" id="vehicle-dialog" aria-labelledby="dialog-title">
         <div class="dialog-header">
           <div><div class="eyebrow">VEHICLE RECORD</div><h2 id="dialog-title">Vehicle details</h2></div>

@@ -202,3 +202,34 @@ tbody tr:last-child td { border-bottom: 0; }
   .vehicle-dialog { padding: 18px; }
   .detail-grid { grid-template-columns: 1fr; }
 }
+
+
+@media print {
+  @page { margin: 14mm; }
+  :root { color-scheme: light; }
+  body { color: #172033; background: #fff; font-family: Arial, sans-serif; }
+  .sidebar, .topbar-actions, .table-tools, .toast, .vehicle-dialog { display: none !important; }
+  .main-content { max-width: none; margin: 0; padding: 0; }
+  .topbar { margin-bottom: 18px; }
+  .eyebrow, .page-subtitle, .metric-heading, .metric-foot, .data-count,
+  .page-footer, .health-legend > div, .rule-note p { color: #526174 !important; }
+  h1, h2, .metric-value, .health-ring strong, .health-legend strong,
+  .rule-note strong { color: #172033 !important; }
+  .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .metric-card, .panel { border: 1px solid #d7dee8; background: #fff !important; box-shadow: none; break-inside: avoid; }
+  .metric-card { min-height: 100px; padding: 12px; }
+  .metric-value { font-size: 24px; }
+  .content-grid { grid-template-columns: minmax(0, 1.6fr) minmax(220px, .8fr); gap: 10px; }
+  .panel { padding: 13px; }
+  .table-wrap { overflow: visible; }
+  table { white-space: normal; }
+  th { color: #526174; border-bottom: 1px solid #cbd5e1; }
+  td { color: #263449; border-bottom: 1px solid #e2e8f0; }
+  .vehicle-link { color: #172033; }
+  .status-pill { border: 1px solid currentColor; background: transparent !important; }
+  .health-ring { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .rule-note { border-color: #d7dee8; background: #f5f8fc; }
+  .rule-note strong { color: #172033; }
+  .page-footer { margin-top: 14px; }
+  tr, .metric-card, .health-panel { break-inside: avoid; }
+}

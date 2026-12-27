@@ -15,6 +15,7 @@ const elements = {
   rule: document.querySelector("#maintenance-rule"),
   updated: document.querySelector("#last-updated"),
   connection: document.querySelector("#connection-status"),
+  systemHealth: document.querySelector("#system-health-label"),
   refresh: document.querySelector("#refresh-button"),
   toast: document.querySelector("#toast"),
   dialog: document.querySelector("#vehicle-dialog"),
@@ -249,6 +250,14 @@ function setConnectionState(state, message) {
   elements.connection.classList.remove("is-connecting", "is-online", "is-stale");
   elements.connection.classList.add(`is-${state}`);
   elements.connection.lastChild.textContent = ` ${message}`;
+  elements.systemHealth.textContent = ({
+    connecting: "Connecting to API",
+    online: "System operational",
+    stale: "API connection issue"
+  })[state] || "API status unknown";
+  const dot = document.querySelector(".status-dot");
+  dot.classList.remove("is-connecting", "is-online", "is-stale");
+  dot.classList.add(`is-${state}`);
 }
 
 async function loadFleet(showMessage = false) {

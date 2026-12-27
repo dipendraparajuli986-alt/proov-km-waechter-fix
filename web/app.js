@@ -273,6 +273,7 @@ async function loadFleet(showMessage = false) {
 
 elements.refresh.addEventListener("click", () => loadFleet(true));
 document.querySelector("#export-button").addEventListener("click", exportVisibleVehicles);
+document.querySelector("#print-button").addEventListener("click", () => window.print());
 document.querySelector("thead").addEventListener("click", event => {
   const button = event.target.closest("[data-sort]");
   if (!button) return;

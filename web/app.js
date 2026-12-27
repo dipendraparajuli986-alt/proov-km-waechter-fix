@@ -23,6 +23,7 @@ const elements = {
 
 let fleetVehicles = [];
 let toastTimer;
+let sortState = { key: "wear_percent", direction: "desc" };
 
 const numberFormat = new Intl.NumberFormat("en-US");
 const formatKm = value => value == null ? "—" : `${numberFormat.format(value)} km`;
@@ -77,16 +78,55 @@ function openVehicleDetails(vehicleId) {
   elements.dialog.showModal();
 }
 
-function renderRows() {
+function getVisibleVehicles() {
   const search = elements.search.value.trim().toLowerCase();
   const filter = elements.filter.value;
-  const visible = fleetVehicles.filter(vehicle => {
-    const matchesSearch = vehicle.id.toLowerCase().includes(search);
-    const matchesFilter = filter === "all" || vehicle.status === filter;
-    return matchesSearch && matchesFilter;
-  });
+  const statusOrder = { due: 0, healthy: 1, unknown: 2 };
 
+  return fleetVehicles
+    .filter(vehicle => {
+      const matchesSearch = vehicle.id.toLowerCase().includes(search);
+      const matchesFilter = filter === "all" || vehicle.status === filter;
+      return matchesSearch && matchesFilter;
+    })
+    .sort((a, b) => {
+      const left = a[sortState.key];
+      const right = b[sortState.key];
+      if (left == null && right == null) return 0;
+      if (left == null) return 1;
+      if (right == null) return -1;
+
+      let comparison;
+      if (sortState.key === "status") {
+        comparison = statusOrder[left] - statusOrder[right];
+      } else if (typeof left === "string") {
+        comparison = left.localeCompare(right);
+      } else {
+        comparison = left - right;
+      }
+      return comparison * (sortState.direction === "asc" ? 1 : -1);
+    });
+}
+
+function updateSortIndicators() {
+  document.querySelectorAll(".sort-button").forEach(button => {
+    const active = button.dataset.sort === sortState.key;
+    button.querySelector("span").textContent = active
+      ? sortState.direction === "asc" ? "↑" : "↓"
+      : "";
+    button.setAttribute("aria-label", `Sort by ${button.textContent.trim()}`);
+    button.closest("th").setAttribute(
+      "aria-sort",
+      active ? sortState.direction === "asc" ? "ascending" : "descending" : "none"
+    );
+  });
+}
+
+function renderRows() {
+  const visible = getVisibleVehicles();
   elements.count.textContent = `${visible.length} of ${fleetVehicles.length} vehicles`;
+  updateSortIndicators();
+
   if (!visible.length) {
     elements.rows.innerHTML = '<tr><td colspan="5" class="empty-state">No vehicles match your filters.</td></tr>';
     return;
@@ -106,6 +146,48 @@ function renderRows() {
         <td>${vehicle.remaining_km == null ? "—" : formatKm(vehicle.remaining_km)}</td>
       </tr>`;
   }).join("");
+}
+
+function csvCell(value) {
+  let text = value == null ? "" : String(value);
+  if (/^[=+@-]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+function exportVisibleVehicles() {
+  const visible = getVisibleVehicles();
+  if (!visible.length) {
+    showToast("There are no vehicles to export.");
+    return;
+  }
+
+  const columns = [
+    ["Vehicle ID", "id"],
+    ["Status", "status"],
+    ["Odometer (km)", "odometer"],
+    ["Last service (km)", "last_service_km"],
+    ["Distance since service (km)", "distance_since_service"],
+    ["Service wear (%)", "wear_percent"],
+    ["Remaining (km)", "remaining_km"]
+  ];
+  const lines = [
+    columns.map(([label]) => csvCell(label)).join(","),
+    ...visible.map(vehicle =>
+      columns.map(([, key]) => csvCell(vehicle[key])).join(",")
+    )
+  ];
+  const blob = new Blob(["\\uFEFF", lines.join("\\r\\n")], {
+    type: "text/csv;charset=utf-8;"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `fleetpulse-vehicles-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${visible.length} vehicle records.`);
 }
 
 function renderDashboard(data) {
@@ -159,6 +241,17 @@ async function loadFleet(showMessage = false) {
 }
 
 elements.refresh.addEventListener("click", () => loadFleet(true));
+document.querySelector("#export-button").addEventListener("click", exportVisibleVehicles);
+document.querySelector("thead").addEventListener("click", event => {
+  const button = event.target.closest("[data-sort]");
+  if (!button) return;
+  const key = button.dataset.sort;
+  sortState = {
+    key,
+    direction: sortState.key === key && sortState.direction === "asc" ? "desc" : "asc"
+  };
+  renderRows();
+});
 elements.search.addEventListener("input", renderRows);
 elements.filter.addEventListener("change", renderRows);
 elements.rows.addEventListener("click", event => {

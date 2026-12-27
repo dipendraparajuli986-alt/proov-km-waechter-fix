@@ -25,6 +25,8 @@ const elements = {
 let fleetVehicles = [];
 let toastTimer;
 let sortState = { key: "wear_percent", direction: "desc" };
+let quickFilter = "all";
+let warnThreshold = 80;
 let isLoading = false;
 let hasLoadedData = false;
 const REFRESH_INTERVAL_MS = 30_000;
@@ -91,7 +93,10 @@ function getVisibleVehicles() {
     .filter(vehicle => {
       const matchesSearch = vehicle.id.toLowerCase().includes(search);
       const matchesFilter = filter === "all" || vehicle.status === filter;
-      return matchesSearch && matchesFilter;
+      const matchesQuick = quickFilter === "attention"
+        ? vehicle.wear_percent != null && vehicle.wear_percent >= warnThreshold
+        : quickFilter === "all" || vehicle.status === quickFilter;
+      return matchesSearch && matchesFilter && matchesQuick;
     })
     .sort((a, b) => {
       const left = a[sortState.key];
@@ -126,8 +131,17 @@ function updateSortIndicators() {
   });
 }
 
+function renderQuickViews() {
+  const buttons = document.querySelectorAll("[data-quick-filter]");
+  buttons.forEach(button => {
+    const active = button.dataset.quickFilter === quickFilter;
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function renderRows() {
   const visible = getVisibleVehicles();
+  renderQuickViews();
   elements.count.textContent = `${visible.length} of ${fleetVehicles.length} vehicles`;
   updateSortIndicators();
 
@@ -217,6 +231,7 @@ function renderDashboard(data) {
   elements.legendUnknown.textContent = unknown;
 
   const rules = data.rules || {};
+  warnThreshold = Number(rules.warn_at_percent ?? 80);
   elements.rule.textContent = `Service interval: ${numberFormat.format(rules.service_interval_km || 0)} km · Warning threshold: ${rules.warn_at_percent ?? "—"}%.`;
   renderRows();
   elements.updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
@@ -285,7 +300,24 @@ document.querySelector("thead").addEventListener("click", event => {
   renderRows();
 });
 elements.search.addEventListener("input", renderRows);
-elements.filter.addEventListener("change", renderRows);
+elements.filter.addEventListener("change", () => {
+  quickFilter = elements.filter.value;
+  renderRows();
+});
+document.querySelector(".quick-views").addEventListener("click", event => {
+  const button = event.target.closest("[data-quick-filter]");
+  if (!button) return;
+  quickFilter = button.dataset.quickFilter;
+  elements.filter.value = quickFilter === "attention" ? "all" : quickFilter;
+  renderRows();
+});
+document.querySelector("#clear-filters").addEventListener("click", () => {
+  elements.search.value = "";
+  elements.filter.value = "all";
+  quickFilter = "all";
+  renderRows();
+  elements.search.focus();
+});
 elements.rows.addEventListener("click", event => {
   const button = event.target.closest("[data-vehicle-id]");
   if (button) openVehicleDetails(button.dataset.vehicleId);
@@ -299,6 +331,23 @@ loadFleet();
 setInterval(() => {
   if (!document.hidden) loadFleet();
 }, REFRESH_INTERVAL_MS);
+
+document.addEventListener("keydown", event => {
+  const target = event.target;
+  const isTyping = target instanceof HTMLElement && (
+    target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName)
+  );
+  if (isTyping || event.altKey || event.ctrlKey || event.metaKey) return;
+
+  if (event.key === "/") {
+    event.preventDefault();
+    elements.search.focus();
+  } else if (event.key.toLowerCase() === "r") {
+    loadFleet(true);
+  } else if (event.key.toLowerCase() === "e") {
+    exportVisibleVehicles();
+  }
+});
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) loadFleet();

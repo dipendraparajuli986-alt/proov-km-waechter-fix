@@ -80,16 +80,19 @@
           </div>
           <div class="table-tools">
             <label class="search-box"><span>⌕</span><input id="vehicle-search" type="search" placeholder="Search vehicle ID…" autocomplete="off"></label>
-            <select id="status-filter" aria-label="Filter by vehicle status">
+            <div class="table-actions">
+              <select id="status-filter" aria-label="Filter by vehicle status">
               <option value="all">All statuses</option>
               <option value="healthy">Healthy</option>
               <option value="due">Service due</option>
               <option value="unknown">Unknown</option>
-            </select>
+              </select>
+              <button class="export-button" id="export-button" type="button">Export CSV</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>VEHICLE</th><th>STATUS</th><th>ODOMETER</th><th>SERVICE WEAR</th><th>REMAINING</th></tr></thead>
+              <thead><tr><th scope="col"><button class="sort-button" data-sort="id" type="button">VEHICLE <span></span></button></th><th scope="col"><button class="sort-button" data-sort="status" type="button">STATUS <span></span></button></th><th scope="col"><button class="sort-button" data-sort="odometer" type="button">ODOMETER <span></span></button></th><th scope="col"><button class="sort-button" data-sort="wear_percent" type="button">SERVICE WEAR <span></span></button></th><th scope="col"><button class="sort-button" data-sort="remaining_km" type="button">REMAINING <span></span></button></th></tr></thead>
               <tbody id="vehicle-rows"><tr><td colspan="5" class="empty-state">Connecting to FleetPulse API…</td></tr></tbody>
             </table>
           </div>

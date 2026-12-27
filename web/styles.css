@@ -42,6 +42,12 @@ h1 { margin: 8px 0 5px; font: 600 30px "Space Grotesk", sans-serif; letter-spaci
 .page-subtitle { margin: 0; color: var(--muted); font-size: 13px; }
 .topbar-actions { display: flex; align-items: center; gap: 13px; }
 .live-indicator { display: flex; align-items: center; gap: 8px; color: #9bb0c9; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.live-indicator.is-online i { background: var(--green); box-shadow: 0 0 10px #36c99588; }
+.live-indicator.is-stale i { background: var(--orange); box-shadow: 0 0 10px #f4a95d66; }
+.live-indicator.is-connecting i { background: var(--accent); box-shadow: 0 0 10px #5b9cff66; }
+.live-indicator.is-stale { color: #e8bd8d; }
+.live-indicator.is-connecting { color: #9bbce8; }
+.icon-button:disabled { cursor: wait; opacity: .65; transform: none; }
 .icon-button { width: 37px; height: 37px; border: 1px solid var(--border); border-radius: 9px; color: #b7c8df; background: var(--surface); cursor: pointer; font-size: 21px; transition: .2s; }
 .icon-button:hover { color: white; border-color: var(--accent); transform: rotate(35deg); }
 .metrics-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; margin-bottom: 19px; }

@@ -13,17 +13,18 @@ as well) doing the heavy lifting while you direct and audit it.
 
 ## How to run
 
-You do not need Python installed to do this task — your AI agent can run all of this for
-you. If you do want to run it yourself, you need `python3`:
+You need Python 3.10 or newer to run the project locally. Install the pinned project dependencies, then run the automated tests and acceptance check:
 
-```
-pip install pytest pandas
-pytest          # the test suite (currently red)
-python verify.py  # your acceptance check: is the job actually done?
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+pytest -q
+python verify.py
+python analyze.py
 ```
 
-The test suite is **red on purpose** — that is the starting point of the task, not a bug in
-this template.
+The repository includes a GitHub Actions workflow that runs the test suite, the acceptance check, and the breakdown-risk analysis on pushes and pull requests to `main`.
 
 ## What's in this repo
 

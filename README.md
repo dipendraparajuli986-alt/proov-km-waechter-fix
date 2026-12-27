@@ -47,7 +47,7 @@ This challenge is part of the ProoV project "The Legacy Fix" — https://goproov
 
 ## FleetPulse — Fleet Command Center
 
-The `go-wild` branch extends the maintenance engine with a lightweight fleet dashboard. It uses the existing KM-Wächter calculations and the sample fleet data; the maintenance interval and warning threshold remain unchanged.
+`FleetPulse` extends the maintenance engine with a lightweight fleet dashboard. It uses the existing KM-Wächter calculations and the sample fleet data; the maintenance interval and warning threshold remain unchanged.
 
 ### Run the dashboard
 
@@ -61,9 +61,9 @@ Then open **http://127.0.0.1:8000** in your browser. No frontend build step or J
 
 ### Dashboard features
 
-- Live fleet summary and maintenance health indicators.
-- Vehicle search, status filtering, and one-click quick views for service-due, warning-threshold, and unknown-history vehicles.
-- Clear-all filtering and keyboard shortcuts (`/` search, `R` refresh, `E` export).
+- Live fleet summary and maintenance health indicators. The total, service-required, and healthy summary cards are clickable shortcuts into the matching vehicle list.
+- Vehicle search, status filtering, and one-click quick views for service-due, warning-threshold, and unknown-history vehicles, with live result counts.
+- Clear-all filtering, a contextual empty state with a reset action, and keyboard shortcuts (`/` search, `R` refresh, `E` export).
 - Sortable vehicle columns, with high-wear vehicles easy to prioritize.
 - Vehicle detail dialog showing odometer and service history.
 - CSV export of the currently filtered and sorted vehicle list.

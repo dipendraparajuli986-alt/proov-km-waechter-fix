@@ -44,3 +44,35 @@ this template.
 ---
 
 This challenge is part of the ProoV project "The Legacy Fix" — https://goproov.com/explore/experience-legacy-fix
+
+## FleetPulse — Fleet Command Center
+
+The `go-wild` branch extends the maintenance engine with a lightweight fleet dashboard. It uses the existing KM-Wächter calculations and the sample fleet data; the maintenance interval and warning threshold remain unchanged.
+
+### Run the dashboard
+
+Start the local server from the repository root:
+
+```bash
+python3 fleetpulse_server.py
+```
+
+Then open **http://127.0.0.1:8000** in your browser. No frontend build step or JavaScript package installation is required.
+
+### Dashboard features
+
+- Live fleet summary and maintenance health indicators.
+- Vehicle search and status filtering.
+- Sortable vehicle columns, with high-wear vehicles easy to prioritize.
+- Vehicle detail dialog showing odometer and service history.
+- CSV export of the currently filtered and sorted vehicle list.
+- Print-friendly fleet reports using the current table filters and sort order.
+- Manual refresh, automatic 30-second updates, connection status, and responsive layout.
+- Keeps the last successful fleet snapshot visible if a later API refresh fails.
+
+### API endpoints
+
+- `GET /api/health` — server health and engine identity.
+- `GET /api/fleet` — dashboard-ready vehicle data and the active maintenance rules.
+
+FleetPulse is a local, read-only portfolio demo. It does not write maintenance changes back to a live fleet system.

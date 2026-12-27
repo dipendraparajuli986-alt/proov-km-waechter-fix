@@ -62,7 +62,8 @@ Then open **http://127.0.0.1:8000** in your browser. No frontend build step or J
 ### Dashboard features
 
 - Live fleet summary and maintenance health indicators.
-- Vehicle search and status filtering.
+- Vehicle search, status filtering, and one-click quick views for service-due, warning-threshold, and unknown-history vehicles.
+- Clear-all filtering and keyboard shortcuts (`/` search, `R` refresh, `E` export).
 - Sortable vehicle columns, with high-wear vehicles easy to prioritize.
 - Vehicle detail dialog showing odometer and service history.
 - CSV export of the currently filtered and sorted vehicle list.

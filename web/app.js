@@ -14,6 +14,7 @@ const elements = {
   legendUnknown: document.querySelector("#legend-unknown"),
   rule: document.querySelector("#maintenance-rule"),
   updated: document.querySelector("#last-updated"),
+  connection: document.querySelector("#connection-status"),
   refresh: document.querySelector("#refresh-button"),
   toast: document.querySelector("#toast"),
   dialog: document.querySelector("#vehicle-dialog"),
@@ -24,6 +25,9 @@ const elements = {
 let fleetVehicles = [];
 let toastTimer;
 let sortState = { key: "wear_percent", direction: "desc" };
+let isLoading = false;
+let hasLoadedData = false;
+const REFRESH_INTERVAL_MS = 30_000;
 
 const numberFormat = new Intl.NumberFormat("en-US");
 const formatKm = value => value == null ? "—" : `${numberFormat.format(value)} km`;
@@ -218,23 +222,50 @@ function renderDashboard(data) {
   elements.updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 }
 
+function setConnectionState(state, message) {
+  elements.connection.classList.remove("is-connecting", "is-online", "is-stale");
+  elements.connection.classList.add(`is-${state}`);
+  elements.connection.lastChild.textContent = ` ${message}`;
+}
+
 async function loadFleet(showMessage = false) {
+  if (isLoading) return;
+  isLoading = true;
   elements.refresh.disabled = true;
   elements.refresh.textContent = "…";
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
   try {
-    const response = await fetch("/api/fleet", { cache: "no-store" });
+    const response = await fetch("/api/fleet", {
+      cache: "no-store",
+      signal: controller.signal
+    });
     if (!response.ok) throw new Error(`API returned ${response.status}`);
     const data = await response.json();
-    if (!Array.isArray(data.vehicles)) throw new Error("Unexpected fleet data format");
+    if (!Array.isArray(data.vehicles) || !data.rules) {
+      throw new Error("Unexpected fleet data format");
+    }
+
     renderDashboard(data);
+    hasLoadedData = true;
+    setConnectionState("online", "CONNECTED");
     if (showMessage) showToast("Fleet data refreshed.");
   } catch (error) {
-    elements.rows.innerHTML = '<tr><td colspan="5" class="empty-state">Could not load fleet data. Check that the FleetPulse server is running.</td></tr>';
-    elements.count.textContent = "API unavailable";
-    elements.updated.textContent = "Connection error";
-    if (showMessage) showToast("Could not refresh fleet data.");
+    setConnectionState("stale", "CONNECTION ISSUE");
+    if (!hasLoadedData) {
+      elements.rows.innerHTML = '<tr><td colspan="5" class="empty-state">Could not load fleet data. Check that the FleetPulse server is running.</td></tr>';
+      elements.count.textContent = "API unavailable";
+      elements.updated.textContent = "Connection error";
+    } else {
+      elements.updated.textContent = "Refresh failed · showing last successful data";
+    }
+    if (showMessage) showToast("Refresh failed. Showing the last available data.");
     console.error("FleetPulse API error:", error);
   } finally {
+    clearTimeout(timeout);
+    isLoading = false;
     elements.refresh.disabled = false;
     elements.refresh.textContent = "↻";
   }
@@ -264,3 +295,10 @@ elements.dialog.addEventListener("click", event => {
 });
 
 loadFleet();
+setInterval(() => {
+  if (!document.hidden) loadFleet();
+}, REFRESH_INTERVAL_MS);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadFleet();
+});

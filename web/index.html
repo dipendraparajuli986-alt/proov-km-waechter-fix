@@ -30,7 +30,7 @@
       <div class="sidebar-bottom">
         <div class="system-card">
           <span class="status-dot"></span>
-          <div><strong>System operational</strong><small>KM-Wächter engine</small></div>
+          <div><strong id="system-health-label">Connecting to API</strong><small>KM-Wächter engine</small></div>
         </div>
         <div class="sidebar-footer">FLEETPULSE <span>v1.0.0</span></div>
       </div>
@@ -76,7 +76,7 @@
         <article class="panel fleet-panel" id="vehicles">
           <div class="panel-header">
             <div><div class="eyebrow">FLEET MONITOR</div><h2>Vehicle status</h2></div>
-            <span class="data-count" id="vehicle-count">Loading fleet…</span>
+            <span class="data-count" id="vehicle-count" role="status" aria-live="polite" aria-atomic="true">Loading fleet…</span>
           </div>
           <div class="table-tools">
             <label class="search-box"><span>⌕</span><input id="vehicle-search" type="search" placeholder="Search vehicle ID…  ( / )" autocomplete="off"></label>
@@ -102,6 +102,7 @@
           </div>
           <div class="table-wrap">
             <table>
+              <caption class="sr-only">Vehicle fleet maintenance status</caption>
               <thead><tr><th scope="col"><button class="sort-button" data-sort="id" type="button">VEHICLE <span></span></button></th><th scope="col"><button class="sort-button" data-sort="status" type="button">STATUS <span></span></button></th><th scope="col"><button class="sort-button" data-sort="odometer" type="button">ODOMETER <span></span></button></th><th scope="col"><button class="sort-button" data-sort="wear_percent" type="button">SERVICE WEAR <span></span></button></th><th scope="col"><button class="sort-button" data-sort="remaining_km" type="button">REMAINING <span></span></button></th></tr></thead>
               <tbody id="vehicle-rows"><tr><td colspan="5" class="empty-state">Connecting to FleetPulse API…</td></tr></tbody>
             </table>

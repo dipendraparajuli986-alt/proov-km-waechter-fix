@@ -176,7 +176,7 @@ function exportVisibleVehicles() {
       columns.map(([, key]) => csvCell(vehicle[key])).join(",")
     )
   ];
-  const blob = new Blob(["\\uFEFF", lines.join("\\r\\n")], {
+  const blob = new Blob(["\uFEFF", lines.join("\r\n")], {
     type: "text/csv;charset=utf-8;"
   });
   const url = URL.createObjectURL(blob);

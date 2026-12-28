@@ -244,6 +244,29 @@ async function submitOperation(url, payload) {
   return result;
 }
 
+async function loadAnalytics() {
+  const rows = document.querySelector("#analytics-rows");
+  try {
+    const response = await fetch("/api/analytics", { cache: "no-store" });
+    if (!response.ok) throw new Error(`Analytics API returned ${response.status}`);
+    const data = await response.json();
+    document.querySelector("#analytics-sample").textContent =
+      `${numberFormat.format(data.sample_size)} historical vehicles · ${numberFormat.format(data.historical_breakdowns)} breakdowns`;
+    document.querySelector("#analytics-method").textContent = data.method;
+    document.querySelector("#analytics-disclaimer").textContent = data.interpretation;
+    rows.innerHTML = data.highest_risk.map((item, index) => `<tr>
+      <td>${index + 1}</td><td><strong>${escapeHtml(item.vehicle_id)}</strong></td>
+      <td><div class="risk-score"><span>${item.risk_score.toFixed(1)}</span><span class="risk-track"><span style="width:${Math.min(100, item.risk_score)}%"></span></span></div></td>
+      <td>${numberFormat.format(item.km_since_service)} km</td><td>${numberFormat.format(item.avg_daily_km)}</td>
+      <td>${Math.round(item.load_factor * 100)}%</td><td>${item.historical_breakdown ? "Yes" : "No"}</td>
+    </tr>`).join("");
+  } catch (error) {
+    document.querySelector("#analytics-sample").textContent = "Analysis unavailable";
+    rows.innerHTML = '<tr><td colspan="7" class="empty-state">Historical analysis could not be loaded.</td></tr>';
+    console.error("FleetPulse analytics error:", error);
+  }
+}
+
 function renderDashboard(data) {
   fleetVehicles = data.vehicles || [];\n  renderOperations(data);
   const total = fleetVehicles.length;

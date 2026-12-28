@@ -24,7 +24,7 @@
       <nav class="nav-list" aria-label="Main navigation">
         <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
         <a class="nav-link" href="#vehicles"><span class="nav-icon">▤</span> Vehicles</a>
-        <a class="nav-link" href="#maintenance"><span class="nav-icon">⌁</span> Maintenance</a>\n        <a class="nav-link" href="#operations"><span class="nav-icon">＋</span> Operations</a>
+        <a class="nav-link" href="#maintenance"><span class="nav-icon">⌁</span> Maintenance</a>\n        <a class="nav-link" href="#operations"><span class="nav-icon">＋</span> Operations</a>\n        <a class="nav-link" href="#analytics"><span class="nav-icon">↗</span> Analytics</a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -149,6 +149,21 @@
           <table class="history-table"><thead><tr><th scope="col">DATE</th><th scope="col">VEHICLE</th><th scope="col">ODOMETER</th><th scope="col">NOTE</th></tr></thead>
           <tbody id="maintenance-history"><tr><td colspan="4" class="empty-state">No maintenance events recorded yet.</td></tr></tbody></table>
         </div>
+      </section>
+
+      <section class="panel analytics-panel" id="analytics">
+        <div class="panel-header">
+          <div><div class="eyebrow">HISTORICAL ANALYSIS</div><h2>Breakdown risk signals</h2></div>
+          <span class="data-count" id="analytics-sample">Loading analysis…</span>
+        </div>
+        <p class="analytics-note" id="analytics-method">Risk ranking is calculated from the labelled fleet history dataset.</p>
+        <div class="table-wrap">
+          <table class="analytics-table">
+            <thead><tr><th scope="col">RANK</th><th scope="col">VEHICLE</th><th scope="col">RELATIVE SCORE</th><th scope="col">KM SINCE SERVICE</th><th scope="col">DAILY KM</th><th scope="col">LOAD</th><th scope="col">HISTORICAL BREAKDOWN</th></tr></thead>
+            <tbody id="analytics-rows"><tr><td colspan="7" class="empty-state">Loading historical analysis…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="analytics-disclaimer" id="analytics-disclaimer">Scores are relative indicators from historical data, not calibrated probabilities or live-vehicle predictions.</p>
       </section>
 
       <footer class="page-footer"><span>FleetPulse <b>•</b> Fleet intelligence platform</span><span class="shortcut-hint">Shortcuts: / search · R refresh · E export</span><span id="last-updated">Waiting for API connection</span></footer>

@@ -24,7 +24,7 @@ python verify.py
 python analyze.py
 ```
 
-The repository includes a GitHub Actions workflow that runs the test suite, the acceptance check, and the breakdown-risk analysis on pushes and pull requests to `main`.
+The repository includes a GitHub Actions workflow that runs the automated test suite, acceptance check, and breakdown-risk analysis on pushes and pull requests to `main`.
 
 ## What's in this repo
 
@@ -37,7 +37,7 @@ The repository includes a GitHub Actions workflow that runs the test suite, the 
 - **`config_loader.py` / `fleet_utils.py` / `log_util.py`** — 2013-era helper modules: dated
   style, dead code, and at least one more quiet problem no test catches.
 - **`settings.cfg`** — the maintenance rules, read at runtime. The values must not change.
-- **`test_km_wachter.py` / `test_fleet_report.py`** — the test suite (currently red).
+- **`test_km_wachter.py` / `test_fleet_report.py`** — automated tests for the maintenance engine.
 - **`analyze.py`** — the "make it smarter" capstone: a data-driven breakdown-risk analysis.
 - **`fleet_history.csv`** — 120 labelled cars for the analysis step.
 - **`NOTES.md`** — write this yourself: what your AI agent got wrong that you caught.
@@ -75,6 +75,6 @@ Then open **http://127.0.0.1:8000** in your browser. No frontend build step or J
 ### API endpoints
 
 - `GET /api/health` — server health and engine identity.
-- `GET /api/fleet` — dashboard-ready vehicle data and the active maintenance rules.
+- `GET /api/fleet` — dashboard-ready vehicle data, maintenance history, and active maintenance rules.\n- `GET /api/history` — recorded maintenance events.\n- `GET /api/analytics` — historical breakdown-risk ranking from `fleet_history.csv`.\n- `POST /api/vehicles` — add a vehicle to the local demo fleet.\n- `POST /api/vehicles/{id}/maintenance` — record completed maintenance at the vehicle's current odometer reading.
 
-FleetPulse is a local, read-only portfolio demo. It does not write maintenance changes back to a live fleet system.
+FleetPulse is a local portfolio demo. Vehicle additions and maintenance events are saved in `fleetpulse_data.json` beside the server script; the original sample file and maintenance rules are not modified. The demo does not connect to or write to a live fleet system. Back up or delete `fleetpulse_data.json` to reset local demo changes.\n\nThe analytics panel ranks vehicles in the labelled historical dataset using weighted percentile ranks (service distance 50%, daily usage 30%, load factor 20%). Scores are relative comparisons within that dataset, not calibrated probabilities or predictions for the live sample fleet.

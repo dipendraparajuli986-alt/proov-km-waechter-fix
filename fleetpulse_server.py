@@ -23,7 +23,8 @@ from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
 HOST = "127.0.0.1"
 PORT = 8000
 DATA_FILE = Path(__file__).with_name("fleet_sample.json")
-STORE_FILE = Path(__file__).with_name("fleetpulse_data.json")\nHISTORY_FILE = Path(__file__).with_name("fleet_history.csv")
+STORE_FILE = Path(__file__).with_name("fleetpulse_data.json")
+HISTORY_FILE = Path(__file__).with_name("fleet_history.csv")
 WEB_DIR = Path(__file__).with_name("web")
 DATA_LOCK = RLock()
 STATIC_FILES = {

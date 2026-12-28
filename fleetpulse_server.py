@@ -23,7 +23,7 @@ from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
 HOST = "127.0.0.1"
 PORT = 8000
 DATA_FILE = Path(__file__).with_name("fleet_sample.json")
-STORE_FILE = Path(__file__).with_name("fleetpulse_data.json")
+STORE_FILE = Path(__file__).with_name("fleetpulse_data.json")\nHISTORY_FILE = Path(__file__).with_name("fleet_history.csv")
 WEB_DIR = Path(__file__).with_name("web")
 DATA_LOCK = RLock()
 STATIC_FILES = {
@@ -172,6 +172,62 @@ def fleet_payload() -> dict[str, Any]:
     }
 
 
+def analytics_payload() -> dict[str, Any]:
+    """Return transparent relative risk rankings from the labelled history dataset."""
+    with HISTORY_FILE.open(encoding="utf-8", newline="") as history_file:
+        rows = list(csv.DictReader(history_file))
+    required = {"car_id", "km_since_service", "avg_daily_km", "load_factor", "broke_down"}
+    if not rows or not required.issubset(rows[0]):
+        raise ValueError("fleet_history.csv is missing required analytics columns")
+
+    factors = ("km_since_service", "avg_daily_km", "load_factor")
+    numeric_rows = []
+    for row in rows:
+        try:
+            numeric_rows.append({
+                "car_id": row["car_id"],
+                **{factor: float(row[factor]) for factor in factors},
+                "broke_down": int(row["broke_down"]),
+            })
+        except (TypeError, ValueError) as error:
+            raise ValueError("fleet_history.csv contains invalid analytics values") from error
+
+    ranked_values: dict[str, list[float]] = {}
+    for factor in factors:
+        values = sorted(item[factor] for item in numeric_rows)
+        count = len(values)
+        ranked_values[factor] = [
+            (sum(value < current for value in values)
+             + (sum(value == current for value in values) + 1) / 2) / count
+            for current in [item[factor] for item in numeric_rows]
+        ]
+
+    ranked = []
+    for index, item in enumerate(numeric_rows):
+        score = (
+            0.50 * ranked_values["km_since_service"][index]
+            + 0.30 * ranked_values["avg_daily_km"][index]
+            + 0.20 * ranked_values["load_factor"][index]
+        ) * 100
+        ranked.append({
+            "vehicle_id": item["car_id"],
+            "risk_score": round(score, 1),
+            "km_since_service": round(item["km_since_service"]),
+            "avg_daily_km": round(item["avg_daily_km"]),
+            "load_factor": round(item["load_factor"], 2),
+            "historical_breakdown": bool(item["broke_down"]),
+        })
+
+    ranked.sort(key=lambda item: item["risk_score"], reverse=True)
+    return {
+        "sample_size": len(ranked),
+        "historical_breakdowns": sum(item["historical_breakdown"] for item in ranked),
+        "method": "Weighted percentile rank: service distance 50%, daily usage 30%, load factor 20%.",
+        "interpretation": "Relative ranking within the historical sample, not a calibrated probability or a prediction for live vehicles.",
+        "highest_risk": ranked[:8],
+    }
+
+
 class FleetPulseHandler(BaseHTTPRequestHandler):
     """Serve the FleetPulse dashboard and its local JSON API."""
 
@@ -219,7 +275,7 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
                 self.send_json(fleet_payload())
             except (OSError, ValueError, KeyError, TypeError) as error:
                 self.send_json({"error": str(error)}, status=500)
-        elif request_path == "/api/history":
+        elif request_path == "/api/analytics":\n            try:\n                self.send_json(analytics_payload())\n            except (OSError, ValueError, KeyError, TypeError) as error:\n                self.send_json({"error": str(error)}, status=500)\n        elif request_path == "/api/history":
             try:
                 self.send_json({"history": fleet_payload()["history"]})
             except (OSError, ValueError, KeyError, TypeError) as error:

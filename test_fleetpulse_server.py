@@ -114,3 +114,49 @@ def test_historical_analytics_rejects_missing_columns(isolated_store, tmp_path, 
 
     with pytest.raises(ValueError, match="missing required"):
         server.analytics_payload()
+
+
+def test_http_api_supports_vehicle_and_maintenance_workflow(isolated_store):
+    import threading
+    from http.server import ThreadingHTTPServer
+    from urllib.request import Request, urlopen
+
+    http_server = ThreadingHTTPServer(("127.0.0.1", 0), server.FleetPulseHandler)
+    worker = threading.Thread(target=http_server.serve_forever, daemon=True)
+    worker.start()
+    base_url = f"http://127.0.0.1:{http_server.server_port}"
+
+    def post(path, payload):
+        request = Request(
+            base_url + path,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(request) as response:
+            return response.status, json.load(response)
+
+    try:
+        with urlopen(base_url + "/api/health") as response:
+            assert json.load(response)["status"] == "ok"
+
+        status, added = post("/api/vehicles", {"id": "VOS-7007", "odometer": 700})
+        assert status == 201
+        assert added["vehicle"]["id"] == "VOS-7007"
+
+        status, recorded = post(
+            "/api/vehicles/VOS-7007/maintenance",
+            {"note": "Scheduled inspection"},
+        )
+        assert status == 201
+        assert recorded["event"]["odometer_km"] == 700
+
+        with urlopen(base_url + "/api/fleet") as response:
+            fleet = json.load(response)
+        vehicle = next(item for item in fleet["vehicles"] if item["id"] == "VOS-7007")
+        assert vehicle["wear_percent"] == 0
+        assert fleet["history"][0]["note"] == "Scheduled inspection"
+    finally:
+        http_server.shutdown()
+        worker.join(timeout=2)
+        http_server.server_close()

@@ -84,3 +84,33 @@ def test_store_survives_a_reload(isolated_store):
     reloaded = server.fleet_payload()
 
     assert any(vehicle["id"] == "VOS-3003" for vehicle in reloaded["vehicles"])
+
+
+
+def test_historical_analytics_returns_relative_rankings(isolated_store, tmp_path, monkeypatch):
+    history = tmp_path / "history.csv"
+    history.write_text(
+        "car_id,km_since_service,avg_daily_km,load_factor,broke_down\\n"
+        "VOS-A,1000,20,0.2,0\\n"
+        "VOS-B,9000,100,0.8,1\\n"
+        "VOS-C,5000,60,0.5,0\\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(server, "HISTORY_FILE", history)
+
+    result = server.analytics_payload()
+
+    assert result["sample_size"] == 3
+    assert result["historical_breakdowns"] == 1
+    assert result["highest_risk"][0]["vehicle_id"] == "VOS-B"
+    assert result["highest_risk"][0]["risk_score"] == 100.0
+    assert "not a calibrated probability" in result["interpretation"]
+
+
+def test_historical_analytics_rejects_missing_columns(isolated_store, tmp_path, monkeypatch):
+    history = tmp_path / "invalid.csv"
+    history.write_text("car_id,km_since_service\\nVOS-A,1000\\n", encoding="utf-8")
+    monkeypatch.setattr(server, "HISTORY_FILE", history)
+
+    with pytest.raises(ValueError, match="missing required"):
+        server.analytics_payload()

@@ -1,17 +1,21 @@
 """Local web server and JSON API for the FleetPulse dashboard.
 
 Run with: python3 fleetpulse_server.py
-The server uses the existing KM-Waechter service rules and fleet sample data.
+FleetPulse stores local demo edits in fleetpulse_data.json and keeps the
+original KM-Waechter maintenance rules as the single source of truth.
 """
 
 from __future__ import annotations
 
 import json
 import mimetypes
+import re
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import RLock
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from fleet_report import car_wear, fleet_summary
 from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
@@ -19,7 +23,9 @@ from km_wachter import SERVICE_INTERVAL_KM, WARN_AT_PERCENT, needs_service
 HOST = "127.0.0.1"
 PORT = 8000
 DATA_FILE = Path(__file__).with_name("fleet_sample.json")
+STORE_FILE = Path(__file__).with_name("fleetpulse_data.json")
 WEB_DIR = Path(__file__).with_name("web")
+DATA_LOCK = RLock()
 STATIC_FILES = {
     "/": WEB_DIR / "index.html",
     "/styles.css": WEB_DIR / "styles.css",
@@ -27,18 +33,106 @@ STATIC_FILES = {
 }
 
 
+def _read_store() -> dict[str, Any]:
+    """Read persisted demo data, falling back to the original sample fleet."""
+    if not STORE_FILE.exists():
+        with DATA_FILE.open(encoding="utf-8") as fleet_file:
+            vehicles = json.load(fleet_file)
+        if not isinstance(vehicles, list):
+            raise ValueError("fleet_sample.json must contain a JSON list")
+        return {"vehicles": vehicles, "history": []}
+    with STORE_FILE.open(encoding="utf-8") as store_file:
+        store = json.load(store_file)
+    if not isinstance(store, dict) or not isinstance(store.get("vehicles"), list):
+        raise ValueError("fleetpulse_data.json has an invalid structure")
+    if not isinstance(store.get("history", []), list):
+        raise ValueError("fleetpulse_data.json history must be a list")
+    store.setdefault("history", [])
+    return store
+
+
+def _write_store(store: dict[str, Any]) -> None:
+    """Atomically persist local demo data."""
+    temporary = STORE_FILE.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(store, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(STORE_FILE)
+
+
 def load_fleet() -> list[dict[str, Any]]:
-    """Load the sample fleet from the repository's JSON data file."""
-    with DATA_FILE.open(encoding="utf-8") as fleet_file:
-        fleet = json.load(fleet_file)
-    if not isinstance(fleet, list):
-        raise ValueError("fleet_sample.json must contain a JSON list")
-    return fleet
+    """Load the current local demo fleet."""
+    with DATA_LOCK:
+        return _read_store()["vehicles"]
+
+
+def validate_vehicle(payload: Any) -> dict[str, Any]:
+    """Validate and normalize a new vehicle record."""
+    if not isinstance(payload, dict):
+        raise ValueError("Request body must be a JSON object")
+    vehicle_id = str(payload.get("id", "")).strip().upper()
+    if not re.fullmatch(r"[A-Z0-9-]{2,24}", vehicle_id):
+        raise ValueError("Vehicle ID must be 2–24 letters, numbers, or hyphens")
+    odometer = payload.get("odometer")
+    last_service = payload.get("last_service_km")
+    if isinstance(odometer, bool) or not isinstance(odometer, int) or odometer < 0:
+        raise ValueError("Odometer must be a non-negative whole number")
+    if last_service is not None and (
+        isinstance(last_service, bool)
+        or not isinstance(last_service, int)
+        or last_service < 0
+        or last_service > odometer
+    ):
+        raise ValueError("Last service reading must be between 0 and the odometer")
+    result = {"id": vehicle_id, "odometer": odometer}
+    if last_service is not None:
+        result["last_service_km"] = last_service
+    return result
+
+
+def add_vehicle(payload: Any) -> dict[str, Any]:
+    """Add a vehicle to the local fleet without changing maintenance policy."""
+    vehicle = validate_vehicle(payload)
+    with DATA_LOCK:
+        store = _read_store()
+        if any(str(item.get("id", "")).upper() == vehicle["id"] for item in store["vehicles"]):
+            raise ValueError("A vehicle with this ID already exists")
+        store["vehicles"].append(vehicle)
+        _write_store(store)
+    return vehicle
+
+
+def record_maintenance(vehicle_id: str, payload: Any) -> dict[str, Any]:
+    """Record completed maintenance at the vehicle's current odometer reading."""
+    if payload is not None and not isinstance(payload, dict):
+        raise ValueError("Request body must be a JSON object")
+    note = str((payload or {}).get("note", "")).strip()
+    if len(note) > 240:
+        raise ValueError("Maintenance note must be 240 characters or fewer")
+    with DATA_LOCK:
+        store = _read_store()
+        vehicle = next(
+            (item for item in store["vehicles"] if str(item.get("id", "")).upper() == vehicle_id.upper()),
+            None,
+        )
+        if vehicle is None:
+            raise KeyError("Vehicle not found")
+        event = {
+            "vehicle_id": vehicle["id"],
+            "date": date.today().isoformat(),
+            "odometer_km": vehicle["odometer"],
+            "note": note,
+        }
+        vehicle["last_service_km"] = vehicle["odometer"]
+        store["history"].append(event)
+        _write_store(store)
+    return event
 
 
 def fleet_payload() -> dict[str, Any]:
     """Build dashboard-ready vehicle data using the real KM-Waechter logic."""
-    fleet = load_fleet()
+    with DATA_LOCK:
+        store = _read_store()
+        fleet = store["vehicles"]
+        history = store["history"]
     vehicles = []
 
     for car in fleet:
@@ -55,30 +149,22 @@ def fleet_payload() -> dict[str, Any]:
             if distance_since_service is not None
             else None
         )
-
-        if wear is None:
-            status = "unknown"
-        elif due:
-            status = "due"
-        else:
-            status = "healthy"
-
-        vehicles.append(
-            {
-                "id": str(car["id"]),
-                "odometer": car["odometer"],
-                "last_service_km": last_service,
-                "distance_since_service": distance_since_service,
-                "wear_percent": round(wear, 1) if wear is not None else None,
-                "remaining_km": remaining,
-                "service_due": due,
-                "status": status,
-            }
-        )
+        status = "unknown" if wear is None else "due" if due else "healthy"
+        vehicles.append({
+            "id": str(car["id"]),
+            "odometer": car["odometer"],
+            "last_service_km": last_service,
+            "distance_since_service": distance_since_service,
+            "wear_percent": round(wear, 1) if wear is not None else None,
+            "remaining_km": remaining,
+            "service_due": due,
+            "status": status,
+        })
 
     return {
         "vehicles": vehicles,
         "summary": fleet_summary(fleet),
+        "history": history,
         "rules": {
             "service_interval_km": SERVICE_INTERVAL_KM,
             "warn_at_percent": WARN_AT_PERCENT,
@@ -87,7 +173,7 @@ def fleet_payload() -> dict[str, Any]:
 
 
 class FleetPulseHandler(BaseHTTPRequestHandler):
-    """Serve the FleetPulse dashboard and its read-only JSON endpoints."""
+    """Serve the FleetPulse dashboard and its local JSON API."""
 
     def send_json(self, payload: dict[str, Any], status: int = 200) -> None:
         body = json.dumps(payload, indent=2).encode("utf-8")
@@ -98,20 +184,25 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def read_json(self) -> Any:
+        """Read a bounded JSON request body."""
+        length = int(self.headers.get("Content-Length", "0"))
+        if length <= 0 or length > 16_384:
+            raise ValueError("Request body is empty or too large")
+        try:
+            return json.loads(self.rfile.read(length))
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise ValueError("Request body must contain valid JSON") from error
+
     def send_static_file(self, file_path: Path) -> None:
         try:
             body = file_path.read_bytes()
         except OSError:
             self.send_json({"error": "Dashboard asset could not be read"}, status=500)
             return
-
         content_type = mimetypes.guess_type(file_path.name)[0] or "application/octet-stream"
-        if content_type.startswith("text/") or content_type in {
-            "application/javascript",
-            "application/json",
-        }:
+        if content_type.startswith("text/") or content_type in {"application/javascript", "application/json"}:
             content_type += "; charset=utf-8"
-
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -121,35 +212,43 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         request_path = urlsplit(self.path).path
-
         if request_path == "/api/health":
-            self.send_json(
-                {
-                    "status": "ok",
-                    "service": "FleetPulse",
-                    "engine": "KM-Waechter",
-                }
-            )
-            return
-
-        if request_path == "/api/fleet":
+            self.send_json({"status": "ok", "service": "FleetPulse", "engine": "KM-Waechter"})
+        elif request_path == "/api/fleet":
             try:
                 self.send_json(fleet_payload())
             except (OSError, ValueError, KeyError, TypeError) as error:
                 self.send_json({"error": str(error)}, status=500)
-            return
-
-        if request_path in STATIC_FILES:
+        elif request_path == "/api/history":
+            try:
+                self.send_json({"history": fleet_payload()["history"]})
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                self.send_json({"error": str(error)}, status=500)
+        elif request_path in STATIC_FILES:
             self.send_static_file(STATIC_FILES[request_path])
-            return
+        else:
+            self.send_json({"error": "Endpoint not found"}, status=404)
 
-        self.send_json(
-            {
-                "service": "FleetPulse",
-                "message": "Open / for the dashboard, or use /api/health and /api/fleet",
-            },
-            status=404,
-        )
+    def do_POST(self) -> None:
+        request_path = urlsplit(self.path).path
+        try:
+            payload = self.read_json()
+            if request_path == "/api/vehicles":
+                vehicle = add_vehicle(payload)
+                self.send_json({"vehicle": vehicle}, status=201)
+                return
+            match = re.fullmatch(r"/api/vehicles/([^/]+)/maintenance", request_path)
+            if match:
+                event = record_maintenance(unquote(match.group(1)), payload)
+                self.send_json({"event": event}, status=201)
+                return
+            self.send_json({"error": "Endpoint not found"}, status=404)
+        except KeyError as error:
+            self.send_json({"error": str(error.args[0])}, status=404)
+        except ValueError as error:
+            self.send_json({"error": str(error)}, status=400)
+        except (OSError, TypeError) as error:
+            self.send_json({"error": str(error)}, status=500)
 
     def log_message(self, format_string: str, *args: Any) -> None:
         print(f"[FleetPulse] {self.address_string()} - {format_string % args}")

@@ -24,7 +24,7 @@
       <nav class="nav-list" aria-label="Main navigation">
         <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
         <a class="nav-link" href="#vehicles"><span class="nav-icon">▤</span> Vehicles</a>
-        <a class="nav-link" href="#maintenance"><span class="nav-icon">⌁</span> Maintenance</a>
+        <a class="nav-link" href="#maintenance"><span class="nav-icon">⌁</span> Maintenance</a>\n        <a class="nav-link" href="#operations"><span class="nav-icon">＋</span> Operations</a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -121,6 +121,34 @@
           </div>
           <div class="rule-note"><span class="rule-icon">i</span><div><strong>Maintenance policy</strong><p id="maintenance-rule">Loading service rules…</p></div></div>
         </aside>
+      </section>
+
+      <section class="panel operations-panel" id="operations">
+        <div class="panel-header">
+          <div><div class="eyebrow">FLEET OPERATIONS</div><h2>Manage vehicles</h2></div>
+          <span class="data-count">Local demo data</span>
+        </div>
+        <div class="operations-grid">
+          <form id="add-vehicle-form" class="operation-form">
+            <h3>Add vehicle</h3>
+            <label>Vehicle ID<input name="id" required minlength="2" maxlength="24" pattern="[A-Za-z0-9-]+" placeholder="VOS-9001"></label>
+            <label>Current odometer (km)<input name="odometer" type="number" min="0" step="1" required placeholder="12000"></label>
+            <label>Last service reading (km)<input name="last_service_km" type="number" min="0" step="1" placeholder="Optional"></label>
+            <button class="export-button operation-submit" type="submit">Add vehicle</button>
+          </form>
+          <form id="maintenance-form" class="operation-form">
+            <h3>Record maintenance</h3>
+            <label>Vehicle<select name="vehicle_id" id="maintenance-vehicle" required><option value="">Select vehicle</option></select></label>
+            <p class="form-hint">Records completed maintenance at the vehicle’s current odometer reading.</p>
+            <label>Service note<input name="note" maxlength="240" placeholder="e.g. Oil and filter changed"></label>
+            <button class="export-button operation-submit" type="submit">Record service</button>
+          </form>
+        </div>
+        <div class="history-heading"><h3>Recent maintenance activity</h3><span class="data-count" id="history-count">No records</span></div>
+        <div class="table-wrap">
+          <table class="history-table"><thead><tr><th scope="col">DATE</th><th scope="col">VEHICLE</th><th scope="col">ODOMETER</th><th scope="col">NOTE</th></tr></thead>
+          <tbody id="maintenance-history"><tr><td colspan="4" class="empty-state">No maintenance events recorded yet.</td></tr></tbody></table>
+        </div>
       </section>
 
       <footer class="page-footer"><span>FleetPulse <b>•</b> Fleet intelligence platform</span><span class="shortcut-hint">Shortcuts: / search · R refresh · E export</span><span id="last-updated">Waiting for API connection</span></footer>

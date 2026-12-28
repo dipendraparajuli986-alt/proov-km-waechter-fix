@@ -281,7 +281,8 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
             try:
                 self.send_json(analytics_payload())
             except (OSError, ValueError, KeyError, TypeError) as error:
-                self.send_json({"error": str(error)}, status=500)\n        elif request_path == "/api/history":
+                self.send_json({"error": str(error)}, status=500)
+        elif request_path == "/api/history":
             try:
                 self.send_json({"history": fleet_payload()["history"]})
             except (OSError, ValueError, KeyError, TypeError) as error:

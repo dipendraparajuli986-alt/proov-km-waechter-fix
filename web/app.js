@@ -268,7 +268,8 @@ async function loadAnalytics() {
 }
 
 function renderDashboard(data) {
-  fleetVehicles = data.vehicles || [];\n  renderOperations(data);
+  fleetVehicles = data.vehicles || [];
+  renderOperations(data);
   const total = fleetVehicles.length;
   const due = fleetVehicles.filter(vehicle => vehicle.status === "due").length;
   const healthy = fleetVehicles.filter(vehicle => vehicle.status === "healthy").length;

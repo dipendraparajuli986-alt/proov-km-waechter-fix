@@ -217,8 +217,35 @@ function exportVisibleVehicles() {
   showToast(`Exported ${visible.length} vehicle records.`);
 }
 
+function renderOperations(data) {
+  const vehicleSelect = document.querySelector("#maintenance-vehicle");
+  const selected = vehicleSelect.value;
+  vehicleSelect.innerHTML = '<option value="">Select vehicle</option>' + fleetVehicles
+    .slice().sort((a, b) => a.id.localeCompare(b.id))
+    .map(vehicle => `<option value="${escapeHtml(vehicle.id)}">${escapeHtml(vehicle.id)}</option>`).join("");
+  if (fleetVehicles.some(vehicle => vehicle.id === selected)) vehicleSelect.value = selected;
+
+  const history = (data.history || []).slice().reverse();
+  document.querySelector("#history-count").textContent = `${history.length} record${history.length === 1 ? "" : "s"}`;
+  document.querySelector("#maintenance-history").innerHTML = history.length
+    ? history.slice(0, 8).map(event => `<tr><td>${escapeHtml(event.date)}</td><td>${escapeHtml(event.vehicle_id)}</td><td>${formatKm(event.odometer_km)}</td><td>${escapeHtml(event.note || "Maintenance completed")}</td></tr>`).join("")
+    : '<tr><td colspan="4" class="empty-state">No maintenance events recorded yet.</td></tr>';
+}
+
+async function submitOperation(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Operation failed");
+  await loadFleet();
+  return result;
+}
+
 function renderDashboard(data) {
-  fleetVehicles = data.vehicles || [];
+  fleetVehicles = data.vehicles || [];\n  renderOperations(data);
   const total = fleetVehicles.length;
   const due = fleetVehicles.filter(vehicle => vehicle.status === "due").length;
   const healthy = fleetVehicles.filter(vehicle => vehicle.status === "healthy").length;
@@ -302,6 +329,41 @@ async function loadFleet(showMessage = false) {
     elements.refresh.textContent = "↻";
   }
 }
+
+document.querySelector("#add-vehicle-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const payload = {
+    id: values.get("id"),
+    odometer: Number(values.get("odometer")),
+    last_service_km: values.get("last_service_km") === "" ? null : Number(values.get("last_service_km"))
+  };
+  try {
+    await submitOperation("/api/vehicles", payload);
+    form.reset();
+    showToast("Vehicle added to the fleet.");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
+
+document.querySelector("#maintenance-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = new FormData(form);
+  const vehicleId = values.get("vehicle_id");
+  if (!vehicleId) return;
+  try {
+    await submitOperation(`/api/vehicles/${encodeURIComponent(vehicleId)}/maintenance`, {
+      note: values.get("note")
+    });
+    form.reset();
+    showToast("Maintenance recorded.");
+  } catch (error) {
+    showToast(error.message);
+  }
+});
 
 elements.refresh.addEventListener("click", () => loadFleet(true));
 document.querySelector("#export-button").addEventListener("click", exportVisibleVehicles);

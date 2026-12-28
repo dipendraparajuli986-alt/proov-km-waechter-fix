@@ -7,6 +7,7 @@ original KM-Waechter maintenance rules as the single source of truth.
 
 from __future__ import annotations
 
+import csv
 import json
 import mimetypes
 import re
@@ -276,7 +277,11 @@ class FleetPulseHandler(BaseHTTPRequestHandler):
                 self.send_json(fleet_payload())
             except (OSError, ValueError, KeyError, TypeError) as error:
                 self.send_json({"error": str(error)}, status=500)
-        elif request_path == "/api/analytics":\n            try:\n                self.send_json(analytics_payload())\n            except (OSError, ValueError, KeyError, TypeError) as error:\n                self.send_json({"error": str(error)}, status=500)\n        elif request_path == "/api/history":
+        elif request_path == "/api/analytics":
+            try:
+                self.send_json(analytics_payload())
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                self.send_json({"error": str(error)}, status=500)\n        elif request_path == "/api/history":
             try:
                 self.send_json({"history": fleet_payload()["history"]})
             except (OSError, ValueError, KeyError, TypeError) as error:
